@@ -6,7 +6,7 @@ A small Cloudflare Worker (`ledfx-discord`). When somebody types `/bug` or `/fr`
 
 Edit `ANSWERS` in `worker.js` and open a pull request. Merging it deploys it.
 
-The two buttons link to `bug_report.md` and `feature_request.md` in [LedFx/LedFx's `.github/ISSUE_TEMPLATE`](https://github.com/LedFx/LedFx/tree/main/.github/ISSUE_TEMPLATE). When one of those files is renamed or becomes a form, change its link in `worker.js` on the same day.
+"Suggest something" links to `feature_request.md` in [LedFx/LedFx's `.github/ISSUE_TEMPLATE`](https://github.com/LedFx/LedFx/tree/main/.github/ISSUE_TEMPLATE). When that file is renamed or becomes a form, change the link in `worker.js` on the same day.
 
 ## Test and build
 

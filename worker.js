@@ -5,7 +5,6 @@
 // The app's public key, from Discord's Developer Portal. Not a secret.
 const PUBLIC_KEY = "9fe96f89d8c925633b7aee693bb77068ec8636a7ea2cb043987056ef52cdf780";
 
-const NEW_ISSUE = "https://github.com/LedFx/LedFx/issues/new?template=";
 const link = (label, url) => ({ type: 2, style: 5, label, url });
 
 const ANSWERS = {
@@ -21,7 +20,7 @@ const ANSWERS = {
       "You need a free GitHub account. Not sure whether it's a bug? Ask in <#1142300474146570421>.",
     ],
     buttons: [
-      link("Report a bug", NEW_ISSUE + "bug_report.md"),
+      link("Report a bug", "https://github.com/LedFx/LedFx/issues/new/choose"),
       link("How to get the log", "https://docs.ledfx.app/en/latest/howto/report.html"),
     ],
   },
@@ -34,7 +33,7 @@ const ANSWERS = {
       "You need a free GitHub account.",
     ],
     buttons: [
-      link("Suggest something", NEW_ISSUE + "feature_request.md"),
+      link("Suggest something", "https://github.com/LedFx/LedFx/issues/new?template=feature_request.md"),
       link("See what others asked for", "https://github.com/LedFx/LedFx/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement"),
     ],
   },
