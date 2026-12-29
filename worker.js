@@ -33,7 +33,7 @@ const ANSWERS = {
       "You need a free GitHub account.",
     ],
     buttons: [
-      link("Suggest something", "https://github.com/LedFx/LedFx/issues/new?template=feature_request.md"),
+      link("Suggest something", "https://github.com/LedFx/LedFx/issues/new/choose"),
       link("See what others asked for", "https://github.com/LedFx/LedFx/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement"),
     ],
   },

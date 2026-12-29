@@ -16,7 +16,7 @@ test("refuses wrong and missing signatures", async () => {
   assert.equal((await call({ type: 1 }, { tamper: true })).status, 401);
   assert.equal((await call({ type: 1 }, { unsigned: true })).status, 401);
 });
-for (const [name, form] of [["bug", "issues/new/choose"], ["fr", "issues/new?template=feature_request.md"]])
+for (const [name, form] of [["bug", "issues/new/choose"], ["fr", "issues/new/choose"]])
   test("/" + name + " leads to its form", async () => {
     const { type, data } = await (await call({ type: 2, data: { name } })).json();
     assert.equal(type, 4);
