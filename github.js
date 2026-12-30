@@ -1,9 +1,10 @@
-// Makes an issue in LedFx/LedFx for somebody without a GitHub account, as the GitHub App
-// "LedFx Helper". Its only right is to write issues there. env.GITHUB_KEY is its private key.
+// Makes an issue in LedFx/LedFx for somebody without a GitHub account, as LedFx's GitHub App
+// "LedFx Helper". env.GITHUB_KEY is a private key of the app. The app may do more, so the
+// token made here is for issues in that repository alone.
 
 const API = "https://api.github.com";
 // The app's id, from its page on GitHub. Not a secret.
-const APP_ID = "";
+const APP_ID = "6411405";
 
 const base64url = (data) =>
   btoa(String.fromCharCode(...data)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");

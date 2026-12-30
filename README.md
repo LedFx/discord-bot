@@ -20,7 +20,7 @@ It needs two secrets, under **Settings > Variables and Secrets** of the Worker i
 
 | Secret | What it is |
 | --- | --- |
-| `GITHUB_KEY` | A private key of the GitHub App "LedFx Helper": the whole `.pem` file. The app may write issues in LedFx/LedFx, and nothing else. Its id is in `github.js` |
+| `GITHUB_KEY` | A private key of LedFx's GitHub App `ledfx-helper`, of its own: the whole `.pem` file. The helper makes itself a token for issues in LedFx/LedFx alone |
 | `LOG_WEBHOOK` | The address of a webhook in the private channel |
 
 ## Change a text
