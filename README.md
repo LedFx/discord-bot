@@ -4,7 +4,7 @@ A small Cloudflare Worker (`ledfx-discord`). When somebody types `/bug` or `/fr`
 
 ## Change a text
 
-Edit `ANSWERS` in `worker.js` and open a pull request. Merging it deploys it.
+Edit `ANSWERS` in `worker.js` and open a pull request. Once it is merged, Cloudflare tests, builds and deploys `main` by itself (Workers Builds). If something went wrong, put the version before back under **Deployments** of the Worker `ledfx-discord` in Cloudflare's dashboard.
 
 ## Test and build
 
