@@ -49,11 +49,15 @@ async function github(path, token, body) {
 // An @ would tell a stranger on GitHub who has that name.
 const harmless = (value) => value.replaceAll("@", "@\u200b");
 
-export async function makeIssue(env, { title, steps, happened, system }) {
+async function issues(env, path, body) {
   const app = await appToken(env);
   const { id } = await github("/repos/LedFx/LedFx/installation", app);
   const only = { repositories: ["LedFx"], permissions: { issues: "write" } };
   const { token } = await github(`/app/installations/${id}/access_tokens`, app, only);
+  return github(`/repos/LedFx/LedFx/issues${path}`, token, body);
+}
+
+export function makeIssue(env, { title, steps, happened, system }) {
   const body = [
     "### What did you do?",
     steps,
@@ -64,8 +68,9 @@ export async function makeIssue(env, { title, steps, happened, system }) {
     "---",
     "LedFx Helper posted this for somebody on LedFx's Discord who has no GitHub account. LedFx's team can ask them there.",
   ];
-  return github("/repos/LedFx/LedFx/issues", token, {
-    title: harmless(title),
-    body: harmless(body.join("\n\n")),
-  });
+  return issues(env, "", { title: harmless(title), body: harmless(body.join("\n\n")) });
 }
+
+// The label starts a workflow of LedFx/LedFx, which moves the issue to a private repository.
+// To move it from here, the app would need the right to change LedFx's code.
+export const takeDown = (env, issue) => issues(env, `/${issue}/labels`, { labels: ["take down"] });

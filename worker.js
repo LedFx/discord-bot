@@ -1,24 +1,13 @@
 // LedFx Helper on Discord: answers the commands of commands.json with the right links.
 // Runs as a Cloudflare Worker. Discord calls it when somebody uses a command.
 // It stores nothing. It sees the command, and the message that "Ask for a bug report" is
-// used on: of that, it takes who wrote it and where it is.
-//
-// Its two secrets are kept in Cloudflare. Without them there is no "Post it for me".
-//   GITHUB_KEY   see github.js
-//   LOG_WEBHOOK  the webhook of the team's private channel, which says who reported what
+// used on: of that, it takes who wrote it and where it is. "Post it for me" is in report.js.
 
-import { makeIssue } from "./github.js";
+import { GUIDE, link, REPORT, reply, replyToYou } from "./discord.js";
+import { canPost, pressed, submitted } from "./report.js";
 
 // The app's public key, from Discord's Developer Portal. Not a secret.
 const PUBLIC_KEY = "9fe96f89d8c925633b7aee693bb77068ec8636a7ea2cb043987056ef52cdf780";
-
-const link = (label, url) => ({ type: 2, style: 5, label, url });
-
-const GUIDE = "https://docs.ledfx.app/en/latest/";
-const REPORT = [
-  link("Report a bug", "https://github.com/LedFx/LedFx/issues/new/choose"),
-  link("How to get the log", GUIDE + "howto/report.html"),
-];
 
 const ANSWERS = {
   bug: {
@@ -103,23 +92,10 @@ function find(text) {
   return [...titled, ...PAGES.filter((page) => !titled.includes(page) && has(plain(page.join(" "))))];
 }
 
-const reply = (text, buttons, more = {}) =>
-  Response.json({
-    type: 4, // answer in the channel, for everybody
-    data: {
-      content: text,
-      flags: 4, // no link previews
-      allowed_mentions: { parse: [] },
-      components: [{ type: 1, components: buttons }],
-      ...more,
-    },
-  });
-const ONLY_FOR_YOU = { flags: 4 | 64 };
-
 function guide(typed) {
   const page = PAGES.find(([path]) => path === typed) ?? find(typed)[0];
   if (!page) {
-    return reply("I found no page for that. This is the whole guide, with a search:", [link("Open the guide", GUIDE)], ONLY_FOR_YOU);
+    return replyToYou("I found no page for that. This is the whole guide, with a search:", [link("Open the guide", GUIDE)]);
   }
   const [path, title] = page;
   return reply(`**${title}**, in LedFx's guide:`, [link("Open the page", `${GUIDE}${path}.html`)]);
@@ -128,7 +104,7 @@ function guide(typed) {
 function ask(call, env) {
   const message = call.data.resolved?.messages?.[call.data.target_id];
   if (!message || message.author.bot) {
-    return reply("An app wrote that message, so there is nobody to ask.", REPORT, ONLY_FOR_YOU);
+    return replyToYou("An app wrote that message, so there is nobody to ask.", REPORT);
   }
   const place = `https://discord.com/channels/${call.guild_id}/${call.channel_id}/${message.id}`;
   const text = [
@@ -143,82 +119,6 @@ function ask(call, env) {
   return reply(text.join("\n"), canPost(env) ? [...REPORT, post] : REPORT, {
     allowed_mentions: { users: [message.author.id] },
   });
-}
-
-const canPost = (env) => Boolean(env?.GITHUB_KEY && env?.LOG_WEBHOOK);
-
-const field = (id, label, description, more) => ({
-  type: 18,
-  label,
-  description,
-  component: { type: 4, custom_id: id, style: 2, max_length: 1500, ...more },
-});
-
-// The form, for the person who was asked and nobody else.
-function form(call) {
-  const [, person, message] = call.data.custom_id.split(":");
-  if (call.member?.user.id !== person) {
-    return reply("Only the person who was asked can use this button. To report a bug of your own, type /bug.", REPORT, ONLY_FOR_YOU);
-  }
-  return Response.json({
-    type: 9,
-    data: {
-      custom_id: `form:${message}`,
-      title: "Post a bug on GitHub",
-      components: [
-        {
-          type: 10,
-          content:
-            "**Everybody can read what you write here**, on GitHub. Your name isn't added. Leave out passwords, keys and addresses.",
-        },
-        field("title", "The bug in one line", "Such as: The lights stop after a scene change", { style: 1, max_length: 100 }),
-        field("steps", "What did you do?", "Step by step, so that somebody else can do the same."),
-        field("happened", "What happened, and what did you expect?"),
-        field("system", "Your LedFx, computer and lights", "Such as: LedFx 3.0.0, Windows 11, WLED with 300 LEDs", {
-          style: 1,
-          max_length: 200,
-          required: false,
-        }),
-      ],
-    },
-  });
-}
-
-const send = (url, method, body) =>
-  fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
-// Runs after Discord has its answer, as GitHub can take longer than the 3 seconds Discord waits.
-async function post(call, env) {
-  const said = Object.fromEntries(
-    call.data.components.filter((c) => c.component).map(({ component }) => [component.custom_id, component.value.trim()]),
-  );
-  const here = `https://discord.com/api/v10/webhooks/${call.application_id}/${call.token}`;
-  const quiet = { allowed_mentions: { parse: [] } };
-  let issue;
-  try {
-    issue = await makeIssue(env, said);
-  } catch {
-    // Nobody should have to write it twice.
-    const text = `That didn't work, and nothing was posted. Please try again later. This is what you wrote:\n\n${Object.values(said).join("\n\n")}`;
-    await send(here, "POST", { ...quiet, flags: 64, content: text.slice(0, 2000) });
-    return;
-  }
-  const { user } = call.member;
-  const place = `https://discord.com/channels/${call.guild_id}/${call.channel_id}/${call.data.custom_id.split(":")[1]}`;
-  await Promise.allSettled([
-    send(env.LOG_WEBHOOK, "POST", {
-      ...quiet,
-      flags: 4,
-      content: `**#${issue.number}** is from <@${user.id}> (${user.username}): ${issue.html_url}\nThey wrote about it here: ${place}`,
-    }),
-    send(here, "POST", {
-      ...quiet,
-      flags: 4,
-      content: `Thank you, <@${user.id}>! It's on GitHub now, without your name: ${issue.html_url}\nIf the team has a question, somebody asks you here.`,
-    }),
-    // The button has done its work.
-    send(`${here}/messages/@original`, "PATCH", { components: [{ type: 1, components: REPORT }] }),
-  ]);
 }
 
 const bytes = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));
@@ -253,12 +153,7 @@ export default {
     if (call.type === 2 && Object.hasOwn(ANSWERS, name)) {
       return reply(ANSWERS[name].text.join("\n"), ANSWERS[name].buttons);
     }
-    const id = String(call.data?.custom_id);
-    if (call.type === 3 && id.startsWith("post:") && canPost(env)) return form(call);
-    if (call.type === 5 && id.startsWith("form:") && canPost(env)) {
-      context.waitUntil(post(call, env));
-      return Response.json({ type: 6 }); // the message stays as it is for now
-    }
-    return new Response("Unknown command", { status: 400 });
+    const answer = canPost(env) && (call.type === 3 ? pressed(call, env, context) : call.type === 5 && submitted(call));
+    return answer || new Response("Unknown command", { status: 400 });
   },
 };
