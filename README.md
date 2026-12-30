@@ -12,9 +12,15 @@ It has no rights on the server and stores nothing. It can't read the channels: D
 
 ## Post it for me
 
-For somebody without a GitHub account. Only the person who was asked can press the button. A form asks what happened and says that everybody can read the answers. Then the helper makes the issue, without a name, and posts its link in the channel.
+For somebody without a GitHub account. Only the person who was asked can press the button:
 
-In a private channel of the team it writes who reported which issue, and where. That is the only place that connects the two: delete the line there if somebody asks for it.
+1. A form asks what happened, and says that the answers become public.
+2. A preview shows what everybody will be able to read. Nothing is posted before they press **Make it public**.
+3. The helper makes the issue, without a name, and posts its link in the channel. Under it, the same person can **Take it down**.
+
+A private channel of the team gets each report with its text, who wrote it and where, so that the team can ask them, and can act when somebody uses this to harass others. The form says that the team keeps a copy. If somebody wants that one deleted too, an admin decides.
+
+**Take it down** puts the label `take down` on the issue. The workflow `take-down-report.yml` of LedFx/LedFx then moves it to the private repository LedFx/taken-down. It can't come back from there: GitHub moves no issue from a private repository to a public one. The team can take down a report of the helper with the same label.
 
 It needs two secrets, under **Settings > Variables and Secrets** of the Worker in Cloudflare's dashboard. Without both, the button doesn't show.
 

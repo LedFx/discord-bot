@@ -74,50 +74,92 @@ test("offers to post only when it can", async () => {
   assert.equal((await buttons({})).length, 2);
   assert.equal((await buttons({ more }))[2].custom_id, "post:7:5");
 });
+const user = { id: "7", username: "somebody" };
+const press = (custom_id, { by = user, message, context } = {}) =>
+  call({ type: 3, ...at, member: { user: by }, message, data: { custom_id } }, { more, context });
+const said = { title: "Lights stop", steps: "Asked @someone", happened: "Dark", system: "" };
+const fill = async (fields, message) => {
+  const components = [{ type: 10 }, ...Object.entries(fields).map(([custom_id, value]) => ({ type: 18, component: { type: 4, custom_id, value } }))];
+  return (await call({ type: 5, ...at, member: { user }, message, data: { custom_id: "form:5", components } }, { more })).json();
+};
 test("opens the form for the person who was asked, and nobody else", async () => {
-  const press = async (id) =>
-    (await call({ type: 3, ...at, member: { user: { id } }, data: { custom_id: "post:7:5" } }, { more })).json();
-  assert.equal((await press("8")).data.flags, 68);
-  const { type, data } = await press("7");
+  assert.equal((await (await press("post:7:5", { by: { id: "8" } })).json()).data.flags, 68);
+  const { type, data } = await (await press("post:7:5")).json();
   assert.equal(type, 9);
-  assert.equal(data.custom_id, "form:5");
+  assert.ok(data.components[0].content.includes("public"));
   assert.ok(data.title.length <= 45 && data.components.length <= 5);
   for (const { label = "", description = "" } of data.components) assert.ok(label.length <= 45 && description.length <= 100);
 });
-const submit = async (t, status) => {
+test("shows what will be public before anything is posted", async (t) => {
+  const fetched = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+  const { type, data } = await fill(said);
+  assert.equal(type, 4);
+  assert.equal(data.flags, 64); // 4 would hide the boxes
+  for (const part of ["Lights stop", "Asked @someone", "Dark"]) assert.ok(JSON.stringify(data.embeds).includes(part));
+  assert.deepEqual(data.components[0].components.map((b) => b.custom_id), ["send:5", "change:5", "stop"]);
+  const again = (await (await press("change:5", { message: data })).json()).data;
+  assert.equal(again.custom_id, "form:5");
+  assert.equal(again.components[1].component.value, "Lights stop");
+  assert.equal((await fill(said, data)).type, 7); // takes the place of the old preview
+  assert.deepEqual((await (await press("stop", { message: data })).json()).data.embeds, []);
+  assert.equal(fetched.mock.callCount(), 0);
+});
+const later = async (t, status, custom_id) => {
+  const message = { ...(await fill(said)).data };
   const sent = [];
   t.mock.method(globalThis, "fetch", async (url, { method, headers, body }) => {
     sent.push({ url, method, headers, body: body && JSON.parse(body) });
     if (!url.startsWith("https://api.github.com")) return new Response("{}");
     return Response.json({ id: 9, token: "short", number: 12, html_url: "https://github.com/LedFx/LedFx/issues/12" }, { status });
   });
-  const fields = { title: "Lights stop", steps: "Asked @someone", happened: "Dark", system: "" };
-  const components = [{ type: 10 }, ...Object.entries(fields).map(([custom_id, value]) => ({ type: 18, component: { type: 4, custom_id, value } }))];
   const waiting = [];
-  const answer = await call({ type: 5, ...at, member: { user: { id: "7", username: "somebody" } }, data: { custom_id: "form:5", components } },
-    { more, context: { waitUntil: (work) => waiting.push(work) } });
-  assert.deepEqual(await answer.json(), { type: 6 });
+  const answer = await (await press(custom_id, { message, context: { waitUntil: (work) => waiting.push(work) } })).json();
+  assert.equal(answer.type, 7);
+  assert.deepEqual(answer.data.components, []); // no second press
   await Promise.all(waiting);
   return sent;
 };
+const to = (sent, url, method = "POST") => sent.find((s) => s.url === url && s.method === method).body;
+const HERE = "https://discord.com/api/v10/webhooks/3/tok";
+test("keeps the answers apart when one is only spaces", async () => {
+  const { data } = await fill({ ...said, title: "  ", steps: " " });
+  assert.deepEqual(data.embeds.map((e) => e.description ?? e.title), ["-", "-", "Dark"]);
+});
 test("makes the issue without a name, and tells the team who it was", async (t) => {
-  const sent = await submit(t, 200);
+  const sent = await later(t, 200, "send:5");
   const [head, claims, signature] = sent[0].headers.Authorization.slice(7).split(".");
   const signed = [rsa.publicKey, Buffer.from(signature, "base64url"), Buffer.from(`${head}.${claims}`)];
   assert.ok(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", ...signed));
   assert.equal(JSON.parse(Buffer.from(claims, "base64url")).iss, "42");
-  assert.deepEqual(sent[1].body.permissions, { issues: "write" });
-  const issue = JSON.stringify(sent[2].body);
-  assert.ok(sent[2].url.endsWith("/repos/LedFx/LedFx/issues") && issue.includes("Lights stop"));
+  assert.deepEqual(sent[1].body, { repositories: ["LedFx"], permissions: { issues: "write" } });
+  const issue = JSON.stringify(to(sent, "https://api.github.com/repos/LedFx/LedFx/issues"));
+  assert.ok(issue.includes("Lights stop") && issue.includes("No answer"));
   assert.ok(!/somebody"|<@7>|@someone|discord\.com/.test(issue));
-  const log = sent.find(({ url }) => url === "https://log/").body;
-  for (const part of ["#12", "<@7>", "somebody", "/channels/1/2/5"]) assert.ok(log.content.includes(part), part);
-  assert.deepEqual(log.allowed_mentions, { parse: [] });
-  assert.equal(sent.find(({ method }) => method === "PATCH").body.components[0].components.length, 2);
+  const log = to(sent, "https://log/");
+  for (const part of ["#12", "<@7>", "somebody", "/channels/1/2/5", "Asked @someone"]) assert.ok(JSON.stringify(log).includes(part), part);
+  assert.deepEqual([log.flags, log.allowed_mentions], [0, { parse: [] }]);
+  const open = to(sent, HERE);
+  assert.equal(open.flags, 4);
+  assert.equal(open.components[0].components[0].custom_id, "down:7:12");
 });
-test("gives the text back when GitHub doesn't take it", async (t) => {
-  const sent = await submit(t, 500);
+test("keeps the text when GitHub doesn't take it", async (t) => {
+  const sent = await later(t, 500, "send:5");
   assert.equal(sent.length, 2);
-  assert.equal(sent[1].body.flags, 64);
-  assert.ok(sent[1].body.content.includes("Lights stop"));
+  const kept = to(sent, HERE + "/messages/@original", "PATCH");
+  assert.ok(JSON.stringify(kept.embeds).includes("Asked @someone"));
+  assert.equal(kept.flags, 0);
+  assert.equal(kept.components[0].components[0].custom_id, "send:5");
+});
+test("takes it down for the person who reported it, and nobody else", async (t) => {
+  const other = (await (await press("down:7:12", { by: { id: "8" } })).json()).data;
+  assert.deepEqual([other.flags, other.components], [68, []]);
+  const sure = (await (await press("down:7:12")).json()).data;
+  assert.equal(sure.components[0].components[0].custom_id, "gone:12");
+  const sent = await later(t, 200, "gone:12");
+  assert.deepEqual(to(sent, "https://api.github.com/repos/LedFx/LedFx/issues/12/labels"), { labels: ["take down"] });
+  assert.ok(to(sent, "https://log/").content.includes("taken down by <@7>"));
+});
+test("says so when it can't take it down", async (t) => {
+  const sent = await later(t, 404, "gone:12");
+  assert.ok(to(sent, HERE + "/messages/@original", "PATCH").content.includes("tell a moderator"));
 });
