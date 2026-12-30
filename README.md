@@ -6,9 +6,22 @@ A small Cloudflare Worker (`ledfx-discord`) that answers with links to the right
 | --- | --- |
 | `/bug` and `/fr` | Tell how to report a bug or suggest something, with the links |
 | `/guide` | Finds a page of [LedFx's guide](https://docs.ledfx.app) while you type, and posts the link |
-| Right-click a message > Apps > **Ask for a bug report** | Asks the person who wrote it to report it on GitHub |
+| Right-click a message > Apps > **Ask for a bug report** | Asks the person who wrote it to report it on GitHub, or to press **Post it for me** |
 
-It has no rights on the server, holds no secret and stores nothing. It can't read the channels: Discord sends it the command, and for **Ask for a bug report** the one message that it was used on.
+It has no rights on the server and stores nothing. It can't read the channels: Discord sends it the command, and for **Ask for a bug report** the one message that it was used on.
+
+## Post it for me
+
+For somebody without a GitHub account. Only the person who was asked can press the button. A form asks what happened and says that everybody can read the answers. Then the helper makes the issue, without a name, and posts its link in the channel.
+
+In a private channel of the team it writes who reported which issue, and where. That is the only place that connects the two: delete the line there if somebody asks for it.
+
+It needs two secrets, under **Settings > Variables and Secrets** of the Worker in Cloudflare's dashboard. Without both, the button doesn't show.
+
+| Secret | What it is |
+| --- | --- |
+| `GITHUB_KEY` | A private key of the GitHub App "LedFx Helper": the whole `.pem` file. The app may write issues in LedFx/LedFx, and nothing else. Its id is in `github.js` |
+| `LOG_WEBHOOK` | The address of a webhook in the private channel |
 
 ## Change a text
 
