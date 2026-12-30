@@ -1,0 +1,55 @@
+[
+  {
+    "name": "bug",
+    "description": "Found a bug? Get the link to report it",
+    "type": 1,
+    "integration_types": [
+      0
+    ],
+    "contexts": [
+      0
+    ]
+  },
+  {
+    "name": "fr",
+    "description": "Have an idea? Get the link to suggest it (feature request)",
+    "type": 1,
+    "integration_types": [
+      0
+    ],
+    "contexts": [
+      0
+    ]
+  },
+  {
+    "name": "guide",
+    "description": "Find a page of LedFx's guide",
+    "type": 1,
+    "integration_types": [
+      0
+    ],
+    "contexts": [
+      0
+    ],
+    "options": [
+      {
+        "type": 3,
+        "name": "about",
+        "description": "What is it about? For example WLED, audio or Docker",
+        "required": true,
+        "autocomplete": true,
+        "max_length": 60
+      }
+    ]
+  },
+  {
+    "name": "Ask for a bug report",
+    "type": 3,
+    "integration_types": [
+      0
+    ],
+    "contexts": [
+      0
+    ]
+  }
+]
