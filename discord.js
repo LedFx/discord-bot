@@ -5,7 +5,7 @@ export const link = (label, url) => ({ type: 2, style: 5, label, url });
 export const GUIDE = "https://docs.ledfx.app/en/latest/";
 export const REPORT = [
   link("Report a bug", "https://github.com/LedFx/LedFx/issues/new/choose"),
-  link("How to get the log", GUIDE + "howto/report.html"),
+  link("How to get the report file", GUIDE + "howto/report.html#one-file-with-everything"),
 ];
 
 export const message = (content, buttons = [], more = {}) => ({
