@@ -38,7 +38,7 @@ const ANSWERS = {
   },
 };
 
-// What /guide finds: a page, its title, and more words that people may type.
+// What /guide finds: a page or a section of one, its title, and more words that people may type.
 const PAGES = [
   ["installing", "Installation and Setup", "install download windows mac linux docker raspberry pi"],
   ["guide/first_steps", "First steps", "start begin beginner new"],
@@ -47,6 +47,8 @@ const PAGES = [
   ["troubleshoot/trouble", "When something doesn't work", "help problem broken crash folder"],
   ["troubleshoot/network", "Lights that stutter or lag", "network wifi slow delay flicker wled"],
   ["howto/report", "Report a problem", "bug log issue"],
+  ["howto/report#one-file-with-everything", "Get the report file", "support file package bundle zip log logs settings diagnostics"],
+  ["howto/report#if-ledfx-doesnt-start", "Get the report file when LedFx doesn't start", "support file package bundle zip log logs crash command"],
   ["guide/effects", "Effects and colors", "gradient brightness"],
   ["settings/scenes", "Scenes", "save look"],
   ["settings/playlists", "Playlists", "scenes change"],
@@ -102,7 +104,7 @@ function guide(typed) {
     return replyToYou("I found no page for that. This is the whole guide, with a search:", [link("Open the guide", GUIDE)]);
   }
   const [path, title] = page;
-  return reply(`**${title}**, in LedFx's guide:`, [link("Open the page", `${GUIDE}${path}.html`)]);
+  return reply(`**${title}**, in LedFx's guide:`, [link("Open the page", GUIDE + path.replace(/#|$/, ".html$&"))]);
 }
 
 function ask(call, env) {
