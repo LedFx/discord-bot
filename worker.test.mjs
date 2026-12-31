@@ -43,6 +43,14 @@ test("/guide offers pages while somebody types", async () => {
   assert.deepEqual(await typing("xyzzy"), []);
   for (const { name } of await typing("")) assert.ok(name.length <= 100);
 });
+test("/guide leads to the section about the report file", async () => {
+  for (const typed of ["support file", "report file", "support package"]) {
+    const [first, second] = await typing(typed);
+    assert.deepEqual([first.value, second.value], ["howto/report#one-file-with-everything", "howto/report#if-ledfx-doesnt-start"], typed);
+  }
+  const { url } = (await open("support file")).components[0].components[0];
+  assert.ok(url.endsWith("/en/latest/howto/report.html#one-file-with-everything"));
+});
 test("/guide opens the page, also when nothing was picked", async () => {
   for (const value of ["devices/hue", "philips"])
     assert.ok((await open(value)).components[0].components[0].url.endsWith("/en/latest/devices/hue.html"));
